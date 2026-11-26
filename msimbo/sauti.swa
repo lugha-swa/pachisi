@@ -24,6 +24,9 @@ nje "libaaudio.so" {
     n32 aaudio_funga(n8* mkondo) = "AAudioStream_close";
     n32 aaudio_soma(n8* mkondo, n8* chombo, n32 fremu, n64 muda) = "AAudioStream_read";
     n32 aaudio_andika(n8* mkondo, n8* chombo, n32 fremu, n64 muda) = "AAudioStream_write";
+    n32 aaudio_kiwango_halisi(n8* mkondo) = "AAudioStream_getSampleRate";
+    n64 aaudio_zilizoandikwa(n8* mkondo) = "AAudioStream_getFramesWritten";
+    n64 aaudio_zilizochezwa(n8* mkondo) = "AAudioStream_getFramesRead";
 }
 
 w0 mtandao_tuma_sauti(n32 kiti, n8* data, n32 urefu);
@@ -125,13 +128,18 @@ n8* fungua_mkondo(n32 kuingiza) {
     aaudio_kiwango(mjenzi, KIWANGO);
     aaudio_njia(mjenzi, 1);
     aaudio_umbo(mjenzi, 1);                          // PCM_I16
-    aaudio_kasi(mjenzi, 12);                         // LOW_LATENCY
+    // PERFORMANCE_MODE_NONE: njia ya kawaida ya mfumo, yenye kubadilisha kiwango
+    // hadi kHz 16 na uchakataji wa sauti (kupunguza kelele, mwangwi) wa simu;
+    // LOW_LATENCY huruka hayo kwenye simu nyingi na sauti huwa na mikwaruzo
+    aaudio_kasi(mjenzi, 10);
     kama (kuingiza) { aaudio_chanzo(mjenzi, 7); }    // VOICE_COMMUNICATION
     sivyo { aaudio_matumizi(mjenzi, 14); }           // USAGE_GAME: spika kuu, si sikio
     n8* mkondo = 0;
     n32 jibu = aaudio_fungua(mjenzi, &mkondo);
     aaudio_futa_mjenzi(mjenzi);
     kama (jibu != 0) { rudisha 0; }
+    // kiwango tofauti kingechezwa kama kelele: bora kukosa sauti kuliko hivyo
+    kama (aaudio_kiwango_halisi(mkondo) != KIWANGO) { aaudio_funga(mkondo); rudisha 0; }
     aaudio_anza(mkondo);
     rudisha mkondo;
 }
@@ -163,11 +171,16 @@ w0 sauti_pokea(n32 kiti, n8* data, n32 urefu) {
     kama (kiti < 0 || kiti > 3) { rudisha; }
     n32 n = urefu / 2;
     n32 kishale = kishale_cha_mzungumzaji[kiti];
-    kama (kishale - kishale_cha_kucheza < CHELEWA / 2 || kishale - kishale_cha_kucheza > PETE / 2) { kishale = kishale_cha_kucheza + CHELEWA; }
+    // akiba ya kutetemeka: kipande kilichochelewa (nyuma ya spika) au kilicho
+    // mbali mno huanzisha mfululizo mpya ms 100 mbele, ukianza kwa kufifia-ndani;
+    // vinginevyo huendelea pale kilipoishia, hata vipande vikifika kwa mafungu
+    n32 mpya = 0;
+    kama (kishale - kishale_cha_kucheza < 0 || kishale - kishale_cha_kucheza > PETE / 2) { kishale = kishale_cha_kucheza + CHELEWA; mpya = 1; }
     n32 kubwa = 0;
     n32 i = 0;
     wakati (i < n) {
         n32 s = sampuli(data, i);
+        kama (mpya && i < 80) { s = s * i / 80; }
         n32 nafasi = (kishale + i) % PETE;
         kama (nafasi < 0) { nafasi = nafasi + PETE; }
         pete_ya_kucheza[nafasi] = pete_ya_kucheza[nafasi] + s;
@@ -183,6 +196,21 @@ w0 sauti_pokea(n32 kiti, n8* data, n32 urefu) {
 }
 
 n8 chombo_cha_kipaza[1280];
+n32 lango_lilikuwa_wazi = 0;
+n32 jaribio_la_spika = -100000;
+n32 jaribio_la_kipaza = -100000;
+
+// kufifia kwa mstari kwenye kipande cha kipaza: ndani = 0 -> sauti kamili
+w0 fifisha_kipande(n32 ndani) {
+    n32 i = 0;
+    wakati (i < KIPANDE) {
+        n32 s = sampuli(chombo_cha_kipaza, i);
+        kama (ndani) { s = s * i / KIPANDE; } sivyo { s = s * (KIPANDE - i) / KIPANDE; }
+        chombo_cha_kipaza[2 * i] = s & 255;
+        chombo_cha_kipaza[2 * i + 1] = (s >> 8) & 255;
+        i = i + 1;
+    }
+}
 n32 kiasi_cha_kipaza = 0;          // sampuli zilizokwisha somwa kwenye kipande hiki
 n8 chombo_cha_spika[2048];
 
@@ -194,9 +222,11 @@ w0 sauti_kila_fremu() {
         rudisha;
     }
     // spika iko wazi muda wote wa chumba
-    kama (mkondo_wa_spika == 0) { mkondo_wa_spika = fungua_mkondo(0); }
+    // kufungua kukishindwa hujaribiwa tena baada ya sekunde 3, si kila fremu
+    n32 sasa = sasa_ms();
+    kama (mkondo_wa_spika == 0 && sasa - jaribio_la_spika > 3000) { jaribio_la_spika = sasa; mkondo_wa_spika = fungua_mkondo(0); }
     // kipaza: hufunguliwa ruhusa ikiwepo
-    kama (kipaza_kimewashwa && mkondo_wa_kipaza == 0 && ruhusa_ipo()) { mkondo_wa_kipaza = fungua_mkondo(1); }
+    kama (kipaza_kimewashwa && mkondo_wa_kipaza == 0 && sasa - jaribio_la_kipaza > 3000 && ruhusa_ipo()) { jaribio_la_kipaza = sasa; mkondo_wa_kipaza = fungua_mkondo(1); }
     kama (kipaza_kimewashwa && mkondo_wa_kipaza != 0) {
         n32 kiti = kiti_changu();
         // usomaji bila kusubiri hurudisha kilichopo tu, mara nyingi chini ya
@@ -218,19 +248,25 @@ w0 sauti_kila_fremu() {
             n32 mwingine = 0;
             n32 m = 0;
             wakati (m < 4) { kama (m != kiti && sauti_anaongea(m)) { mwingine = 1; } m = m + 1; }
-            kama (kubwa > 1200 && kiti >= 0 && mwingine == 0) { muda_wa_kuongea[kiti] = sasa_ms(); }
-            // kimya hakitumwi: sauti hupita tu mtu akiongea na ms 400 baadaye
-            kama (kiti >= 0 && mwingine == 0 && sasa_ms() - muda_wa_kuongea[kiti] < 400) { mtandao_tuma_sauti(kiti, chombo_cha_kipaza, KIPANDE * 2); }
+            kama (kubwa > 900 && kiti >= 0 && mwingine == 0) { muda_wa_kuongea[kiti] = sasa_ms(); }
+            // kimya hakitumwi: sauti hupita mtu akiongea na ms 600 baadaye. Lango
+            // likifunguka kipande hufifia-ndani, likifungwa kipande cha mwisho
+            // hufifia-nje: bila hivyo kila sentensi huanza na kuisha kwa mlio
+            n32 wazi = kiti >= 0 && mwingine == 0 && sasa_ms() - muda_wa_kuongea[kiti] < 600;
+            kama (wazi && lango_lilikuwa_wazi == 0) { fifisha_kipande(1); }
+            kama (wazi == 0 && lango_lilikuwa_wazi && kiti >= 0) { fifisha_kipande(0); mtandao_tuma_sauti(kiti, chombo_cha_kipaza, KIPANDE * 2); }
+            kama (wazi) { mtandao_tuma_sauti(kiti, chombo_cha_kipaza, KIPANDE * 2); }
+            lango_lilikuwa_wazi = wazi;
             n = aaudio_soma(mkondo_wa_kipaza, chombo_cha_kipaza, KIPANDE, 0);
             kama (n > 0) { kiasi_cha_kipaza = n; }
         }
     }
-    // spika: andika kilichochanganywa hadi kishale cha mbali zaidi
+    // spika hulishwa bila kukatika: foleni yake hujazwa hadi ms 60 kila tiki,
+    // kwa kimya pale hakuna sauti, ili isiishiwe na kulia "pop" kati ya vipande;
+    // saa ya kucheza husonga kwa kasi ileile, na akiba ya kutetemeka hufanya kazi
     kama (mkondo_wa_spika != 0) {
-        n32 mwisho = kishale_cha_kucheza;
-        n32 m = 0;
-        wakati (m < 4) { kama (kishale_cha_mzungumzaji[m] > mwisho && kishale_cha_mzungumzaji[m] - kishale_cha_kucheza < PETE / 2) { mwisho = kishale_cha_mzungumzaji[m]; } m = m + 1; }
-        n32 zipo = mwisho - kishale_cha_kucheza;
+        n64 foleni = aaudio_zilizoandikwa(mkondo_wa_spika) - aaudio_zilizochezwa(mkondo_wa_spika);
+        n32 zipo = 960 - foleni;
         kama (zipo > 1024) { zipo = 1024; }
         kama (zipo > 0) {
             n32 i = 0;
