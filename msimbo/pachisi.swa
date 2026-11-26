@@ -139,6 +139,7 @@ w0 fremu(n64 wakati_wa_fremu, n8* data) {
     sauti_kila_fremu();
     sasisho_kila_fremu();
     endesha_kompyuta();
+    kama (iko_nyuma == 0) { endesha_hatua_pekee(); }
     kama (chora_inahitajika) { chora_inahitajika = 0; chora(); }
     // uhuishaji ukiisha kwenye fremu hii, tiki zinaendelea ili kompyuta icheze
     kama (zamu_ya_kompyuta()) { omba_tiki(); }

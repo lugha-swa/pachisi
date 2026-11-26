@@ -2028,6 +2028,61 @@ w0 anza_mchezo_wa_simu() {
     mtandao_tuma_hali();        // akiba mpya mara moja: mchezo wa zamani haurudi
 }
 
+// hatua pekee: zamu ya mchezaji wa simu hii ikiwa na chaguo moja tu, huchezwa
+// yenyewe baada ya ms 700 (aone kete na kinachotokea). Pauni zilizo mahali
+// pamoja (mf. kiotani) na hatua za thamani moja ni chaguo lilelile.
+n32 hatua_pekee_wakati = 0;
+n32 hatua_pekee_iliyotumwa = 0;
+n32 pekee_pauni = -1;
+n32 pekee_hatua = -1;
+n32 chaguo_ni_moja() {
+    n32 m = zamu;
+    n32 idadi = 0;
+    n32 nafasi_ya_kwanza = 0;
+    n32 thamani_ya_kwanza = 0;
+    n32 i = 0;
+    wakati (i < idadi_ya_hatua) {
+        n32 j = 0;
+        wakati (j < 4) {
+            kama (lengo_la_hatua(m, j, i) != HAIWEZEKANI) {
+                n32 p = pauni[m * 4 + j];
+                kama (idadi == 0) {
+                    idadi = 1;
+                    nafasi_ya_kwanza = p;
+                    thamani_ya_kwanza = hatua[i];
+                    pekee_pauni = j;
+                    pekee_hatua = i;
+                } sivyo {
+                    kama (p != nafasi_ya_kwanza || hatua[i] != thamani_ya_kwanza) { rudisha 0; }
+                }
+            }
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    rudisha idadi == 1;
+}
+
+w0 endesha_hatua_pekee() {
+    n32 inafaa = skrini == S_MCHEZO && mshindi < 0 && droo_iko_wazi == 0 && uhuishaji == U_HAKUNA
+        && hali_ya_zamu == HALI_SOGEZA && ni_mchezaji_wa_simu_hii(zamu)
+        && mtandao_kimesimamishwa() == 0 && mtandao_kinaunganisha_upya() == 0;
+    kama (inafaa == 0 || chaguo_ni_moja() == 0) { hatua_pekee_wakati = 0; rudisha; }
+    n32 sasa = sasa_ms();
+    kama (hatua_pekee_wakati == 0) { hatua_pekee_wakati = sasa + 700; }
+    omba_tiki();
+    kama (sasa < hatua_pekee_wakati) { rudisha; }
+    hatua_pekee_wakati = 0;
+    kama (mtandao_ni_mteja()) {
+        // mteja huomba mara moja tu mpaka hali mpya ifike kutoka kwa mwenyeji
+        kama (sasa - hatua_pekee_iliyotumwa < 1500) { rudisha; }
+        hatua_pekee_iliyotumwa = sasa;
+        mtandao_ombi(2, pekee_pauni, pekee_hatua);
+        rudisha;
+    }
+    fanya_hatua(pekee_pauni, pekee_hatua);
+}
+
 w0 chagua_kwa_mguso(n32 x, n32 y) {
     n32 bora = -1;
     n32 umbali_bora = SELI_A * SELI_A * 2;
