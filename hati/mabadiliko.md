@@ -1,14 +1,13 @@
-# Pachisi 0.0.4
+# Pachisi 0.0.5
 
-- Mchezo uliofungwa huendelea: kadi ya "Endelea na mchezo" kwenye menyu. /
-  A closed game carries on: "Resume game" card on the menu.
-- Vyumba vya Wi-Fi: aliyekatika hurudi kiti chake, mwenyeji anaweza
-  kusimamisha na kuendeleza chumba kilichohifadhiwa. / Wi-Fi rooms: a dropped
-  player gets their seat back; the host can pause and continue a saved room.
-- Anayeanza huchaguliwa kwa bahati. / A random player starts each game.
-- Pacha zenye pauni zote nje huongeza nyuso za chini (sheria inaweza kuzimwa).
-  / Doubles with every pawn out add the bottom faces (house rule, can be off).
-- Nyota kwenye seli salama, bango la zamu, mtetemo zamu yako ikifika. / Stars
-  on safe squares, a turn banner, a buzz when it is your turn.
-- Kurudi kwenye programu hakuonyeshi tena skrini iliyofifia. / Returning to
-  the app no longer shows a dimmed screen.
+- Wachezaji 5 na 6: ubao mpya wa mikono sita (seli 102). Wachezaji 2 hadi 4
+  wanabaki na ubao wa msalaba. / 5 and 6 players: a new six-arm board
+  (102 squares). 2 to 4 players keep the cross board.
+- Vyumba vya Wi-Fi: mwenyeji huchagua viti 4 au 6; simu hadi 6 kwenye chumba
+  kimoja. / Wi-Fi rooms: the host picks 4 or 6 seats; up to 6 phones in one room.
+- Michezo iliyohifadhiwa na toleo 0.0.4 bado huendelea. / Games saved by
+  0.0.4 still resume.
+- Chaguo likiwa moja tu, hatua huchezwa yenyewe baada ya muda mfupi. / When
+  there is only one possible move, it plays itself after a moment.
+- Sauti ya chumba ni safi zaidi: kHz 16, kupunguza kelele, bila kukatika. /
+  Clearer room voice: 16 kHz, noise suppression, no dropouts.
