@@ -53,12 +53,12 @@ n32 kuunganisha_mwanzo = 0;
 n32 kosa_la_kuunganisha = 0;    // ms ya kosa la mwisho la kujiunga (huonyeshwa sekunde 3)
 n32 tundu_la_tangazo = -1;
 n32 tundu_la_kusikiliza = -1;
-n32 tundu_la_mteja[3];          // mwenyeji: wateja; mteja: [0] ni mwenyeji
-n32 nafasi_ya_mteja = -1;       // mteja: nambari yake kwa mwenyeji (1..3)
+n32 tundu_la_mteja[5];          // mwenyeji: wateja; mteja: [0] ni mwenyeji
+n32 nafasi_ya_mteja = -1;       // mteja: nambari yake kwa mwenyeji (1..5)
 n32 chumba_kimesimamishwa = 0;   // mwenyeji amesimamisha mchezo kwa muda
 n32 kuunganisha_upya = 0;        // mteja: muunganiko ulikatika katikati ya mchezo
-n32 mmiliki[4];                 // -1 wazi, 0 mwenyeji, 1..3 mteja
-n8 majina_ya_viti[64];
+n32 mmiliki[6];                 // -1 wazi, 0 mwenyeji, 1..5 mteja
+n8 majina_ya_viti[96];
 n32 tangazo_la_mwisho = 0;
 
 // vyumba vilivyosikika (mteja)
@@ -69,8 +69,8 @@ n32 vyumba_muda[5];
 
 // chombo cha kupokea kwa kila muunganiko (TCP ni mfululizo wa baiti)
 n32 MAPOKEZI = 8192;
-n8 chombo_cha_mapokezi[24576];  // 3 x 8192
-n32 kiasi_cha_mapokezi[3];
+n8 chombo_cha_mapokezi[40960];  // 5 x 8192
+n32 kiasi_cha_mapokezi[5];
 
 w0 sauti_pokea(n32 kiti, n8* data, n32 urefu);
 
@@ -79,16 +79,16 @@ w0 sauti_pokea(n32 kiti, n8* data, n32 urefu);
 // inayofuata, ili mfululizo wa fremu usivunjike. Sauti ikikuta foleni haijaisha
 // huachwa: sauti iliyochelewa haina maana, na ingechelewesha hatua za mchezo.
 n32 FOLENI = 16384;
-n8 foleni_ya_kutuma[49152];     // 3 x 16384
-n32 kiasi_cha_foleni[3];
-n32 muunganiko_umevunjika[3];   // foleni ilijaa: mwenzake hapokei tena
+n8 foleni_ya_kutuma[81920];     // 5 x 16384
+n32 kiasi_cha_foleni[5];
+n32 muunganiko_umevunjika[5];   // foleni ilijaa: mwenzake hapokei tena
 
 // toleo la programu hii (pia versionCode ya APK, jenga-apk.sh). Mteja hulituma
 // kwenye salamu; mwenyeji mwenye toleo jipya zaidi humpa ofa ya kusasisha na,
 // akikubali, humtumia APK yake mwenyewe vipande vipande (aina 4 na 5).
-n32 TOLEO_LA_PROGRAMU = 4;
+n32 TOLEO_LA_PROGRAMU = 5;
 n32 toleo_la_programu() { rudisha TOLEO_LA_PROGRAMU; }
-n32 upakiaji[3];                // mwenyeji: baiti za APK zilizotumwa kwa mteja i, au -1
+n32 upakiaji[5];                // mwenyeji: baiti za APK zilizotumwa kwa mteja i, au -1
 n8 kipande_cha_apk[4096];
 n32 apk_ukubwa_wangu();
 n32 apk_soma(n32 nafasi, n8* chombo, n32 urefu);
@@ -208,7 +208,7 @@ w0 mtandao_funga() {
     kama (tundu_la_tangazo >= 0) { tundu_funga(tundu_la_tangazo); }
     kama (tundu_la_kusikiliza >= 0) { tundu_funga(tundu_la_kusikiliza); }
     n32 i = 0;
-    wakati (i < 3) {
+    wakati (i < 5) {
         kama (tundu_la_mteja[i] >= 0) { tundu_funga(tundu_la_mteja[i]); }
         tundu_la_mteja[i] = -1;
         kiasi_cha_mapokezi[i] = 0;
@@ -223,7 +223,7 @@ w0 mtandao_funga() {
     chumba_kimesimamishwa = 0;
     vyumba_n = 0;
     i = 0;
-    wakati (i < 4) { mmiliki[i] = -1; i = i + 1; }
+    wakati (i < 6) { mmiliki[i] = -1; i = i + 1; }
 }
 
 // urefu wote wa fremu ya kwanza ikiwa imekamilika ndani ya chombo, au 0
@@ -245,7 +245,7 @@ n32 kiti_changu() {
     n32 mimi = 0;
     kama (jukumu_la_mtandao == 2) { mimi = nafasi_ya_mteja; }
     n32 m = 0;
-    wakati (m < 4) { kama (mmiliki[m] == mimi && mimi >= 0) { rudisha m; } m = m + 1; }
+    wakati (m < VITI) { kama (mmiliki[m] == mimi && mimi >= 0) { rudisha m; } m = m + 1; }
     rudisha -1;
 }
 
@@ -271,7 +271,7 @@ w0 mtandao_anza_mwenyeji() {
         kama (bandari_ya_chumba >= BANDARI_YA_MCHEZO + 10) { mtandao_funga(); rudisha; }
         anwani_ya_ipv4(a, 0, bandari_ya_chumba);
     }
-    tundu_sikiliza(tundu_la_kusikiliza, 4);
+    tundu_sikiliza(tundu_la_kusikiliza, 6);
     bila_kuzuia(tundu_la_kusikiliza);
     tundu_la_tangazo = tundu_jipya(2, 2, 0);       // UDP
     chaguo_moja(tundu_la_tangazo, 1, 6);           // SO_BROADCAST
@@ -285,11 +285,12 @@ w0 mtandao_anza_mwenyeji() {
     nambari_ya_chumba[4] = 0;
     // mwenyeji huchukua kiti cha kwanza; vingine viko wazi
     i = 0;
-    wakati (i < 4) { mmiliki[i] = -1; kiti_kipo[i] = 1; i = i + 1; }
+    weka_viti(4);
+    wakati (i < 6) { mmiliki[i] = -1; kiti_kipo[i] = i < 4; i = i + 1; }
     mmiliki[0] = 0;
     weka_jina_la_kiti(0, jina_la_mchezaji);
     i = 0;
-    wakati (i < 4) { weka_kitambulisho_cha_kiti(i, 0); i = i + 1; }
+    wakati (i < 6) { weka_kitambulisho_cha_kiti(i, 0); i = i + 1; }
     weka_kitambulisho_cha_kiti(0, kitambulisho);
     chumba_kimesimamishwa = 0;
 }
@@ -300,10 +301,13 @@ w0 mtandao_anza_mwenyeji() {
 // husubiri; mwenyeji anaweza kuiachia kompyuta. Mwenyeji huhifadhi hali kwenye
 // faili "chumba" kila inapobadilika, kwa hiyo hata mwenyeji akifunga programu,
 // anaweza kuendeleza chumba kilekile baadaye na wengine wakarudi viti vyao.
-n32 HALI_UREFU = 448;
+// Baiti 0..447 ni muundo wa toleo 4 (viti 4); toleo 5 huongeza viti 5 na 6
+// kuanzia baiti 448, kwa hiyo akiba za zamani bado husomeka.
+n32 HALI_UREFU_YA_ZAMANI = 448;
+n32 HALI_UREFU = 592;
 n32 KITI_KINASUBIRI = -2;
-n8 chombo_cha_hali[448];
-n8 vitambulisho_vya_viti[48];
+n8 chombo_cha_hali[592];
+n8 vitambulisho_vya_viti[72];
 
 w0 weka_kitambulisho_cha_kiti(n32 m, n8* kitambulisho_chake) {
     n32 i = 0;
@@ -345,10 +349,21 @@ w0 jaza_hali(n32 kwa_mteja) {
     v[79] = aina_ya_mchezo;
     nakili(chombo_cha_hali + 320, majina_ya_viti, 64);
     nakili(chombo_cha_hali + 384, vitambulisho_vya_viti, 48);
+    v[112] = VITI;
+    i = 0;
+    wakati (i < 2) {
+        v[113 + i] = kiti_kipo[4 + i]; v[115 + i] = ni_kompyuta[4 + i]; v[117 + i] = rangi_ya_kiti[4 + i];
+        v[119 + i] = mmiliki[4 + i]; v[129 + i] = nafasi_ya_kumaliza[4 + i];
+        i = i + 1;
+    }
+    i = 0;
+    wakati (i < 8) { v[121 + i] = pauni[16 + i]; i = i + 1; }
+    nakili(chombo_cha_hali + 528, majina_ya_viti + 64, 32);
+    nakili(chombo_cha_hali + 560, vitambulisho_vya_viti + 48, 24);
 }
 
 // ---------------------------------------------------------------- akiba ya chumba
-n8 chombo_cha_akiba[448];
+n8 chombo_cha_akiba[592];
 
 // akiba mbili: "chumba" (mwenyeji wa Wi-Fi) na "mchezo" (kompyuta au simu
 // moja). Huandikwa kila hali inapobadilika, kwa hiyo mfumo ukiifunga programu
@@ -371,6 +386,8 @@ n32 soma_akiba(n8* faili) {
     n64 n = wito_wa_mfumo(0, fd, chombo_cha_akiba, HALI_UREFU, 0, 0, 0);
     wito_wa_mfumo(3, fd, 0, 0, 0, 0, 0);
     n32* v = chombo_cha_akiba;
+    // akiba ya toleo 4: viti 4 tu
+    kama (n == HALI_UREFU_YA_ZAMANI) { v[112] = 4; n = HALI_UREFU; }
     rudisha n == HALI_UREFU && v[0] == 1346913107 && v[67] && v[56] < 0;
 }
 
@@ -393,7 +410,7 @@ w0 mtandao_tuma_hali() {
         rudisha;
     }
     n32 i = 0;
-    wakati (i < 3) {
+    wakati (i < 5) {
         kama (tundu_la_mteja[i] >= 0) {
             jaza_hali(i + 1);
             tuma_fremu(i, 1, 0, chombo_cha_hali, HALI_UREFU);
@@ -413,11 +430,9 @@ w0 mtandao_endelea_chumba() {
     soma_hali(chombo_cha_akiba);
     n32* v = chombo_cha_akiba;
     n32 m = 0;
-    wakati (m < 4) {
-        nambari_ya_chumba[m] = v[68 + m];
-        kama (mmiliki[m] >= 1) { mmiliki[m] = KITI_KINASUBIRI; }
-        m = m + 1;
-    }
+    wakati (m < 4) { nambari_ya_chumba[m] = v[68 + m]; m = m + 1; }
+    m = 0;
+    wakati (m < VITI) { kama (mmiliki[m] >= 1) { mmiliki[m] = KITI_KINASUBIRI; } m = m + 1; }
     nambari_ya_chumba[4] = 0;
     aina_ya_mchezo = HALI_YA_MCHEZO_WIFI;
     akiba_halali = 0;
@@ -468,7 +483,7 @@ w0 ondoa_mteja(n32 i) {
     kiasi_cha_foleni[i] = 0;
     omba_fremu_ijayo();
     n32 m = 0;
-    wakati (m < 4) {
+    wakati (m < VITI) {
         kama (mmiliki[m] == i + 1) {
             // katikati ya mchezo kiti hushikiliwa mpaka arudi; kwenye lobby huachiwa
             kama (skrini == S_MCHEZO && mshindi < 0) { mmiliki[m] = KITI_KINASUBIRI; }
@@ -498,7 +513,7 @@ w0 shughulikia_ombi(n32 mteja, n8* o, n32 urefu) {
         // kiti cha kwanza kilicho wazi (kabla mchezo haujaanza tu)
         n32 amerudi = 0;
         n32 m = 0;
-        wakati (m < 4) {
+        wakati (m < VITI) {
             kama (mmiliki[m] == KITI_KINASUBIRI && kitambulisho_cha_kiti_ni(m, kitambulisho_chake)) {
                 mmiliki[m] = mteja;
                 weka_jina_la_kiti(m, o + 4);
@@ -507,16 +522,16 @@ w0 shughulikia_ombi(n32 mteja, n8* o, n32 urefu) {
             m = m + 1;
         }
         m = 0;
-        wakati (m < 4 && mmiliki[m] != -1) { m = m + 1; }
-        kama (amerudi == 0 && m < 4 && skrini != S_MCHEZO) {
+        wakati (m < VITI && mmiliki[m] != -1) { m = m + 1; }
+        kama (amerudi == 0 && m < VITI && skrini != S_MCHEZO) {
             mmiliki[m] = mteja;
             weka_jina_la_kiti(m, o + 4);
             weka_kitambulisho_cha_kiti(m, kitambulisho_chake);
         }
     }
-    kama (aina == 3 && a < 4 && mmiliki[a] == -1 && skrini != S_MCHEZO) {
+    kama (aina == 3 && a < VITI && mmiliki[a] == -1 && skrini != S_MCHEZO) {
         n32 m = 0;
-        wakati (m < 4) { kama (mmiliki[m] == mteja) { mmiliki[m] = -1; weka_kitambulisho_cha_kiti(m, 0); } m = m + 1; }
+        wakati (m < VITI) { kama (mmiliki[m] == mteja) { mmiliki[m] = -1; weka_kitambulisho_cha_kiti(m, 0); } m = m + 1; }
         mmiliki[a] = mteja;
         weka_jina_la_kiti(a, o + 4);
         weka_kitambulisho_cha_kiti(a, kitambulisho_chake);
@@ -536,13 +551,13 @@ w0 mwenyeji_kila_fremu() {
     n32 mpya = tundu_pokea_muunganiko(tundu_la_kusikiliza, 0, 0);
     kama (mpya >= 0) {
         n32 i = 0;
-        wakati (i < 3 && tundu_la_mteja[i] >= 0) { i = i + 1; }
-        kama (i < 3) { anza_muunganiko(i, mpya); mtandao_tuma_hali(); omba_fremu_ijayo(); }
+        wakati (i < 5 && tundu_la_mteja[i] >= 0) { i = i + 1; }
+        kama (i < 5) { anza_muunganiko(i, mpya); mtandao_tuma_hali(); omba_fremu_ijayo(); }
         sivyo { tundu_funga(mpya); }
     }
     // maombi
     n32 i = 0;
-    wakati (i < 3) {
+    wakati (i < 5) {
         sukuma_foleni(i);
         kama (tundu_la_mteja[i] >= 0 && muunganiko_umevunjika[i]) { ondoa_mteja(i); }
         tuma_vipande_vya_apk(i);
@@ -561,7 +576,7 @@ w0 mwenyeji_kila_fremu() {
                         n32 kiti = c[1] & 255;
                         sauti_pokea(kiti, c + 4, urefu - 4);
                         n32 x = 0;
-                        wakati (x < 3) { kama (x != i) { tuma_fremu(x, 3, kiti, c + 4, urefu - 4); } x = x + 1; }
+                        wakati (x < 5) { kama (x != i) { tuma_fremu(x, 3, kiti, c + 4, urefu - 4); } x = x + 1; }
                     }
                     nakili(c, c + urefu, kiasi_cha_mapokezi[i] - urefu);
                     kiasi_cha_mapokezi[i] = kiasi_cha_mapokezi[i] - urefu;
@@ -696,7 +711,7 @@ w0 mtandao_tuma_sauti(n32 kiti, n8* data, n32 urefu) {
     kama (jukumu_la_mtandao == 2) { tuma_fremu(0, 3, kiti, data, urefu); }
     kama (jukumu_la_mtandao == 1) {
         n32 i = 0;
-        wakati (i < 3) { tuma_fremu(i, 3, kiti, data, urefu); i = i + 1; }
+        wakati (i < 5) { tuma_fremu(i, 3, kiti, data, urefu); i = i + 1; }
     }
 }
 
@@ -798,11 +813,26 @@ n8* mtandao_anwani_yangu() {
     rudisha anwani_zangu;
 }
 
+// mwenyeji huchagua ubao wa viti 4 au 6 kabla mchezo haujaanza; viti
+// vilivyoondolewa huachiwa
+w0 mtandao_weka_viti(n32 v) {
+    kama (jukumu_la_mtandao != 1 || skrini == S_MCHEZO || v == VITI) { rudisha; }
+    weka_viti(v);
+    n32 m = 0;
+    wakati (m < 6) {
+        kiti_kipo[m] = m < VITI;
+        kama (m >= VITI && mmiliki[m] != -1) { mmiliki[m] = -1; weka_kitambulisho_cha_kiti(m, 0); }
+        m = m + 1;
+    }
+    akiba_halali = 0;
+    mtandao_tuma_hali();
+}
+
 w0 mtandao_dai_kiti(n32 m) {
     kama (jukumu_la_mtandao == 2) { tuma_ombi(3, m, 0); rudisha; }
     kama (jukumu_la_mtandao == 1 && mmiliki[m] == -1) {
         n32 x = 0;
-        wakati (x < 4) { kama (mmiliki[x] == 0) { mmiliki[x] = -1; weka_kitambulisho_cha_kiti(x, 0); } x = x + 1; }
+        wakati (x < VITI) { kama (mmiliki[x] == 0) { mmiliki[x] = -1; weka_kitambulisho_cha_kiti(x, 0); } x = x + 1; }
         mmiliki[m] = 0;
         weka_jina_la_kiti(m, jina_la_mchezaji);
         weka_kitambulisho_cha_kiti(m, kitambulisho);
@@ -833,6 +863,22 @@ w0 soma_hali(n8* c) {
     SHERIA_NYUSO_ZA_CHINI = v[78];
     nakili(majina_ya_viti, c + 320, 64);
     nakili(vitambulisho_vya_viti, c + 384, 48);
+    weka_viti(4);
+    i = 4;
+    wakati (i < 6) { kiti_kipo[i] = 0; ni_kompyuta[i] = 0; mmiliki[i] = -1; nafasi_ya_kumaliza[i] = 0; i = i + 1; }
+    kama (v[112] == 6) {
+        weka_viti(6);
+        i = 0;
+        wakati (i < 2) {
+            kiti_kipo[4 + i] = v[113 + i]; ni_kompyuta[4 + i] = v[115 + i]; rangi_ya_kiti[4 + i] = v[117 + i];
+            mmiliki[4 + i] = v[119 + i]; nafasi_ya_kumaliza[4 + i] = v[129 + i];
+            i = i + 1;
+        }
+        i = 0;
+        wakati (i < 8) { pauni[16 + i] = v[121 + i]; i = i + 1; }
+        nakili(majina_ya_viti + 64, c + 528, 32);
+        nakili(vitambulisho_vya_viti + 48, c + 560, 24);
+    }
 }
 
 w0 pokea_hali(n8* c) {
@@ -843,7 +889,7 @@ w0 pokea_hali(n8* c) {
     n32 kete_za_zamani = kete[0] * 8 + kete[1];
     n32 ilikuwa_mchezoni = skrini == S_MCHEZO;
     n32 i = 0;
-    wakati (i < 16) { pauni_kabla[i] = pauni[i]; i = i + 1; }
+    wakati (i < 24) { pauni_kabla[i] = pauni[i]; i = i + 1; }
     soma_hali(c);
     kuunganisha_upya = 0;
     kama (v[67] && ilikuwa_mchezoni == 0) {
@@ -858,7 +904,7 @@ w0 pokea_hali(n8* c) {
     // pauni zimebadilika: hatua ya mchezaji aliyekuwa na zamu
     n32 imebadilika = 0;
     i = 0;
-    wakati (i < 16) { kama (pauni[i] != pauni_kabla[i]) { imebadilika = 1; } i = i + 1; }
+    wakati (i < 24) { kama (pauni[i] != pauni_kabla[i]) { imebadilika = 1; } i = i + 1; }
     kama (imebadilika) {
         anza_uhuishaji_wa_hatua(zamu_ya_zamani);
         kama (mshindi >= 0) { mwisho_wa_mchezo(); }
@@ -913,7 +959,7 @@ w0 mtandao_kila_fremu() {
 
 w0 andaa_mtandao() {
     n32 i = 0;
-    wakati (i < 3) { tundu_la_mteja[i] = -1; i = i + 1; }
+    wakati (i < 5) { tundu_la_mteja[i] = -1; i = i + 1; }
     i = 0;
-    wakati (i < 4) { mmiliki[i] = -1; i = i + 1; }
+    wakati (i < 6) { mmiliki[i] = -1; i = i + 1; }
 }

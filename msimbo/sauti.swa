@@ -39,13 +39,13 @@ n8* mkondo_wa_kipaza = 0;
 n8* mkondo_wa_spika = 0;
 n32 kipaza_kimewashwa = 0;
 n32 ruhusa_imeombwa = 0;
-n32 muda_wa_kuongea[4];
+n32 muda_wa_kuongea[6];
 
 // pete ya kucheza: jumla ya sampuli (n32) ili wazungumzaji wachanganywe
 n32 PETE = 16384;
 n32 pete_ya_kucheza[16384];
 n32 kishale_cha_kucheza = 0;       // sampuli inayofuata kwenda spika
-n32 kishale_cha_mzungumzaji[4];    // mahali pa kuandika kwa kila kiti
+n32 kishale_cha_mzungumzaji[6];    // mahali pa kuandika kwa kila kiti
 n32 CHELEWA = 1600;                // ms 100 za akiba dhidi ya kukatika
 
 // sampuli ya i16 (little-endian) kama n32 yenye ishara
@@ -57,7 +57,7 @@ n32 sampuli(n8* data, n32 i) {
 
 n32 sauti_kipaza_kiko_wazi() { rudisha kipaza_kimewashwa; }
 n32 sauti_anaongea(n32 kiti) {
-    kama (kiti < 0 || kiti > 3 || muda_wa_kuongea[kiti] == 0) { rudisha 0; }
+    kama (kiti < 0 || kiti > 5 || muda_wa_kuongea[kiti] == 0) { rudisha 0; }
     rudisha sasa_ms() - muda_wa_kuongea[kiti] < 350;
 }
 
@@ -168,7 +168,7 @@ w0 sauti_badili_kipaza() {
 
 // sauti iliyopokelewa kutoka kiti fulani: changanya kwenye pete
 w0 sauti_pokea(n32 kiti, n8* data, n32 urefu) {
-    kama (kiti < 0 || kiti > 3) { rudisha; }
+    kama (kiti < 0 || kiti > 5) { rudisha; }
     n32 n = urefu / 2;
     n32 kishale = kishale_cha_mzungumzaji[kiti];
     // akiba ya kutetemeka: kipande kilichochelewa (nyuma ya spika) au kilicho
@@ -247,7 +247,7 @@ w0 sauti_kila_fremu() {
             // mmoja huongea kwa wakati mmoja ili mwangwi usirudi kama mlio
             n32 mwingine = 0;
             n32 m = 0;
-            wakati (m < 4) { kama (m != kiti && sauti_anaongea(m)) { mwingine = 1; } m = m + 1; }
+            wakati (m < 6) { kama (m != kiti && sauti_anaongea(m)) { mwingine = 1; } m = m + 1; }
             kama (kubwa > 900 && kiti >= 0 && mwingine == 0) { muda_wa_kuongea[kiti] = sasa_ms(); }
             // kimya hakitumwi: sauti hupita mtu akiongea na ms 600 baadaye. Lango
             // likifunguka kipande hufifia-ndani, likifungwa kipande cha mwisho

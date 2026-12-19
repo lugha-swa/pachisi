@@ -7,6 +7,7 @@
 
 n32 NJIA_SAFU[68];
 n32 NJIA_WIMA[68];
+n32 rangi_ya_mchezaji(n32 m);
 
 w0 zungusha_robo(n32* safu, n32* wima) {
     n32 s = safu[0];
@@ -48,6 +49,15 @@ n32 SELI_A = 0;
 n32 SELI_B = 0;
 
 w0 weka_ukubwa_wa_ubao(n32 x, n32 y, n32 upeo) {
+    kama (VITI == 6) {
+        // heksagoni yenye urefu wa SELI_B 33 (upana 28.8)
+        SELI_B = upeo / 34;
+        SELI_A = SELI_B * 2;
+        ubao_ukubwa = 33 * SELI_B;
+        ubao_x = x + (upeo - ubao_ukubwa) / 2;
+        ubao_y = y + (upeo - ubao_ukubwa) / 2;
+        rudisha;
+    }
     SELI_B = upeo / 22;
     SELI_A = SELI_B * 2;
     ubao_ukubwa = 16 * SELI_B + 3 * SELI_A;
@@ -97,8 +107,280 @@ n32 pauni_x = 0;
 n32 pauni_y = 0;
 n32 pauni_nusu = 0;
 
+w0 mahali_pa_maendeleo(n32 m, n32 j, n32 p);
+
+// ---------------------------------------------------------------- ubao wa viti 6
+// Mikono sita kuzunguka heksagoni ya katikati, kila mkono ukiwa na njia tatu
+// za seli 8 kama mkono wa msalaba. Mkono m huelekea pembe 180 + 60m (kisaa
+// kwenye skrini); seli ni mistatili iliyozungushwa: SELI_A kukatiza mkono,
+// SELI_B kwa urefu wake. Kiota cha m kiko kwenye kabari kati ya mkono m na
+// m + 1, upande wa seli yake ya kuingia. Pembe ni kwa elfu (cos/sin x 1000).
+n32 ni_hex() { rudisha VITI == 6; }
+n32 mk_x(n32 m) {
+    n32 k = m % 6;
+    kama (k == 0) { rudisha -1000; }
+    kama (k == 1) { rudisha -500; }
+    kama (k == 2) { rudisha 500; }
+    kama (k == 3) { rudisha 1000; }
+    kama (k == 4) { rudisha 500; }
+    rudisha -500;
+}
+n32 mk_y(n32 m) {
+    n32 k = m % 6;
+    kama (k == 0 || k == 3) { rudisha 0; }
+    kama (k == 1 || k == 2) { rudisha -866; }
+    rudisha 866;
+}
+n32 hex_kati_x() { rudisha ubao_x + ubao_ukubwa / 2; }
+n32 hex_kati_y() { rudisha ubao_y + ubao_ukubwa / 2; }
+n32 hex_apo() { rudisha SELI_A * 2598 / 1000; }          // heksagoni ya katikati
+n32 hex_apo_ya_ubao() { rudisha hex_apo() + 9 * SELI_B + SELI_B / 5; }
+n32 kiota_umbali() { rudisha SELI_B * 25 / 2; }
+n32 kiota_nusu() { rudisha SELI_B * 3; }
+
+// katikati ya seli (mkono m, njia l = -1/0/1, w = 0 ncha ya nje .. 7 karibu na kati)
+n32 hx = 0;
+n32 hy = 0;
+w0 hex_seli(n32 m, n32 l, n32 w) {
+    n32 ux = mk_x(m);
+    n32 uy = mk_y(m);
+    n32 r = hex_apo() + (15 - 2 * w) * SELI_B / 2;
+    hx = hex_kati_x() + (ux * r + uy * l * SELI_A) / 1000;
+    hy = hex_kati_y() + (uy * r - ux * l * SELI_A) / 1000;
+}
+w0 hex_njia(n32 a) {
+    n32 m = a / 17;
+    n32 i = a % 17;
+    kama (i < 8) { hex_seli(m, 1, 7 - i); rudisha; }
+    kama (i == 8) { hex_seli(m, 0, 0); rudisha; }
+    hex_seli(m, -1, i - 9);
+}
+w0 hex_kiota(n32 m) {
+    n32 bx = (mk_x(m) + mk_x(m + 1)) * 577 / 1000;
+    n32 by = (mk_y(m) + mk_y(m + 1)) * 577 / 1000;
+    hx = hex_kati_x() + bx * kiota_umbali() / 1000;
+    hy = hex_kati_y() + by * kiota_umbali() / 1000;
+}
+
+// mstatili wa pembe za mviringo uliozungushwa: (ux, uy) x 1000 ni mhimili wa
+// nusu_a; kingo hulainishwa kwa 1/16 ya pikseli
+w0 kigae_kizungushwa(n32 cx, n32 cy, n32 ux, n32 uy, n32 nusu_a, n32 nusu_b, n32 pembe, n32 rangi) {
+    n32 R = nusu_a + nusu_b + 2;
+    n64 ra = (nusu_a - pembe) * 16;
+    n64 rb = (nusu_b - pembe) * 16;
+    n64 rp = pembe * 16;
+    n32 py = cy - R;
+    wakati (py <= cy + R) {
+        n32 px = cx - R;
+        wakati (px <= cx + R) {
+            n64 dx = px * 16 + 8 - cx * 16;
+            n64 dy = py * 16 + 8 - cy * 16;
+            n64 a = (dx * ux + dy * uy) / 1000;
+            n64 b = (dx * uy - dy * ux) / 1000;
+            kama (a < 0) { a = 0 - a; }
+            kama (b < 0) { b = 0 - b; }
+            n64 qa = a - ra;
+            n64 qb = b - rb;
+            n64 oa = qa; kama (oa < 0) { oa = 0; }
+            n64 ob = qb; kama (ob < 0) { ob = 0; }
+            n64 ndani = qa; kama (qb > ndani) { ndani = qb; }
+            kama (ndani > 0) { ndani = 0; }
+            n64 d = mzizi(oa * oa + ob * ob) + ndani - rp;
+            n64 al = (8 - d) * 255 / 16;
+            kama (al >= 255) { pikseli_alfa(px, py, rangi, 255); }
+            sivyo { kama (al > 0) { pikseli_alfa(px, py, rangi, al); } }
+            px = px + 1;
+        }
+        py = py + 1;
+    }
+}
+
+// umbali (x16) hadi heksagoni yenye pande zinazotazama mikono, apo x16 na
+// pembe za mviringo rr x16: hasi ndani
+n64 umbali_wa_hex(n64 px, n64 py, n64 apo, n64 rr) {
+    // pande zinatazama 0/60/120: geuza x na y kwa umbo la pande juu/chini
+    n64 x = py;
+    n64 y = px;
+    kama (x < 0) { x = 0 - x; }
+    kama (y < 0) { y = 0 - y; }
+    n64 r = apo - rr;
+    n64 d = (0 - 866 * x + 500 * y) / 1000;
+    kama (d < 0) { x = x + 2 * d * 866 / 1000; y = y - 2 * d * 500 / 1000; }
+    n64 kikomo = 577 * r / 1000;
+    n64 cl = x;
+    kama (cl < 0 - kikomo) { cl = 0 - kikomo; }
+    kama (cl > kikomo) { cl = kikomo; }
+    x = x - cl;
+    y = y - r;
+    n64 l = mzizi(x * x + y * y);
+    kama (y < 0) { l = 0 - l; }
+    rudisha l - rr;
+}
+
+// heksagoni nzima: rangi moja (mchezaji < 0) au pembetatu sita za wachezaji
+w0 jaza_hex(n32 apo, n32 rr, n32 rangi_moja, n32 pengo) {
+    n32 cx = hex_kati_x();
+    n32 cy = hex_kati_y();
+    n32 R = apo * 1155 / 1000 + 2;
+    n32 py = cy - R;
+    wakati (py <= cy + R) {
+        n32 px = cx - R;
+        wakati (px <= cx + R) {
+            n64 dx = px * 16 + 8 - cx * 16;
+            n64 dy = py * 16 + 8 - cy * 16;
+            n64 d = umbali_wa_hex(dx, dy, apo * 16, rr * 16);
+            n64 al = (8 - d) * 255 / 16;
+            kama (al > 0) {
+                kama (al > 255) { al = 255; }
+                n32 rangi = rangi_moja;
+                kama (rangi_moja == 0) {
+                    // pembetatu ya mkono wenye mwelekeo ulio karibu zaidi
+                    n64 bora = -1000000000;
+                    n64 pili = -1000000000;
+                    n32 mb = 0;
+                    n32 m = 0;
+                    wakati (m < 6) {
+                        n64 t = (dx * mk_x(m) + dy * mk_y(m)) / 1000;
+                        kama (t > bora) { pili = bora; bora = t; mb = m; } sivyo { kama (t > pili) { pili = t; } }
+                        m = m + 1;
+                    }
+                    rangi = changanya(rangi_ya_mchezaji(mb), RANGI_YA_SELI, 70);
+                    kama (bora - pili <= pengo * 16) { rangi = RANGI_YA_UBAO; }
+                }
+                pikseli_alfa(px, py, rangi, al);
+            }
+            px = px + 1;
+        }
+        py = py + 1;
+    }
+}
+
+w0 shanga_za_hex() {
+    n32 r = SELI_B / 9;
+    kama (r < 2) { rudisha; }
+    n32 cx = hex_kati_x();
+    n32 cy = hex_kati_y();
+    // vipeo viko kwenye mwelekeo wa viota (30 + 60k); shanga ndani ya ukingo
+    n32 apo = hex_apo_ya_ubao() - SELI_B * 2 / 5;
+    n32 Rv = apo * 1155 / 1000;
+    n32 hatua = SELI_B * 2 / 3;
+    n32 upande = 0;
+    n32 n = 0;
+    wakati (upande < 6) {
+        n32 ax = cx + (mk_x(upande) + mk_x(upande + 1)) * 577 / 1000 * Rv / 1000;
+        n32 ay = cy + (mk_y(upande) + mk_y(upande + 1)) * 577 / 1000 * Rv / 1000;
+        n32 bx = cx + (mk_x(upande + 1) + mk_x(upande + 2)) * 577 / 1000 * Rv / 1000;
+        n32 by = cy + (mk_y(upande + 1) + mk_y(upande + 2)) * 577 / 1000 * Rv / 1000;
+        n32 urefu = Rv;
+        n32 idadi = (urefu - SELI_B) / hatua;
+        n32 i = 1;
+        wakati (i < idadi) {
+            n32 x = ax + (bx - ax) * i / idadi;
+            n32 y = ay + (by - ay) * i / idadi;
+            duara(x, y, r, changanya(RANGI_YA_UBAO, rangi_ya_mchezaji(n % 6), 190));
+            n = n + 1;
+            i = i + 1;
+        }
+        upande = upande + 1;
+    }
+}
+
+w0 hex_kigae_cha_seli(n32 m, n32 rangi) {
+    n32 g = pengo_la_seli();
+    kigae_kizungushwa(hx, hy, mk_x(m), mk_y(m), SELI_B / 2 - g, SELI_A / 2 - g, SELI_B / 5, rangi);
+}
+
+w0 chora_ubao_hex() {
+    n32 g = pengo_la_seli();
+    jaza_hex(hex_apo_ya_ubao(), SELI_B, RANGI_YA_UBAO, 0);
+    shanga_za_hex();
+    n32 ukubwa_wa_namba = SELI_B * 2 / 5;
+    n32 i = 0;
+    wakati (i < NJIA_UREFU) {
+        n32 mk = i / 17;
+        n32 rangi = RANGI_YA_SELI;
+        n32 rangi_ya_namba = RANGI_YA_NAMBA;
+        n32 rangi_ya_nyota = RANGI_YA_NYOTA;
+        kama (ni_seli_salama(i)) { rangi = RANGI_YA_SALAMA; }
+        kama (i % 17 == KUINGIA && kiti_kipo[mk]) { rangi = rangi_ya_mchezaji(mk); rangi_ya_namba = rgb(255, 255, 255); rangi_ya_nyota = rgb(255, 255, 255); }
+        hex_njia(i);
+        hex_kigae_cha_seli(mk, rangi);
+        kama (ni_seli_salama(i)) { nyota(hx, hy, SELI_B * 36 / 100, rangi_ya_nyota); }
+        sivyo { andika_katikati(namba_kama_maandishi(i + 1), hx, hy, 0, ukubwa_wa_namba, rangi_ya_namba); }
+        i = i + 1;
+    }
+    n32 m = 0;
+    wakati (m < 6) {
+        n32 rangi_m = rangi_ya_mchezaji(m);
+        n32 h = 0;
+        wakati (h < 7) {
+            hex_seli(m, 0, h + 1);
+            hex_kigae_cha_seli(m, changanya(rangi_m, RANGI_YA_SELI, 140));
+            h = h + 1;
+        }
+        n32 rangi_ya_kiota = rangi_m;
+        kama (kiti_kipo[m] == 0) { rangi_ya_kiota = changanya(rangi_m, RANGI_YA_SELI, 200); }
+        hex_kiota(m);
+        n32 kx = hx;
+        n32 ky = hy;
+        duara(kx, ky, kiota_nusu(), rangi_ya_kiota);
+        duara(kx, ky, kiota_nusu() * 72 / 100, changanya(rangi_ya_kiota, RANGI_YA_UBAO, 215));
+        n32 j = 0;
+        wakati (j < 4) {
+            mahali_pa_maendeleo(m, j, KIOTANI);
+            duara(pauni_x, pauni_y, pauni_nusu + pauni_nusu / 4, changanya(rangi_ya_kiota, RANGI_YA_UBAO, 175));
+            j = j + 1;
+        }
+        m = m + 1;
+    }
+    jaza_hex(hex_apo() - g, SELI_B / 2, 0, g);
+}
+
+// pauni ya hex: mahali pa maendeleo p
+w0 mahali_pa_maendeleo_hex(n32 m, n32 j, n32 p) {
+    pauni_nusu = SELI_B * 9 / 20;
+    kama (p == KIOTANI) {
+        hex_kiota(m);
+        n32 d = kiota_nusu() * 42 / 100;
+        pauni_x = hx - d + (j % 2) * 2 * d;
+        pauni_y = hy - d + (j / 2) * 2 * d;
+        pauni_nusu = kiota_nusu() * 28 / 100;
+        rudisha;
+    }
+    kama (p >= NYUMBANI) {
+        n32 ux = mk_x(m);
+        n32 uy = mk_y(m);
+        n32 r = hex_apo() * 55 / 100;
+        n32 d = hex_apo() / 6;
+        n32 cx = hex_kati_x() + ux * r / 1000;
+        n32 cy = hex_kati_y() + uy * r / 1000;
+        kama (j == 0) { cx = cx + uy * d / 1000; cy = cy - ux * d / 1000; }
+        kama (j == 1) { cx = cx - uy * d / 1000; cy = cy + ux * d / 1000; }
+        kama (j == 2) { cx = cx + ux * d / 1000; cy = cy + uy * d / 1000; }
+        kama (j == 3) { cx = cx - ux * d / 1000; cy = cy - uy * d / 1000; }
+        pauni_x = cx;
+        pauni_y = cy;
+        pauni_nusu = hex_apo() / 8;
+        rudisha;
+    }
+    kama (p <= MWISHO_WA_NJIA) { hex_njia(mahali_kamili(m, p)); }
+    sivyo { hex_seli(m, 0, p - mwanzo_wa_nyumbani() + 1); }
+    pauni_x = hx;
+    pauni_y = hy;
+}
+
+// pauni mbili kwenye seli moja hukaa kando kwa kando kukatiza mkono
+w0 panga_jozi_hex(n32 m, n32 p, n32 mbele) {
+    n32 mk = m;
+    kama (p <= MWISHO_WA_NJIA) { mk = mahali_kamili(m, p) / 17; }
+    n32 k = mbele * SELI_A / 2 - SELI_A / 4;
+    pauni_x = pauni_x + mk_y(mk) * k / 1000;
+    pauni_y = pauni_y - mk_x(mk) * k / 1000;
+}
+
 // katikati ya seli ya pauni ya mchezaji m yenye maendeleo p (j: nafasi kiotani/nyumbani)
 w0 mahali_pa_maendeleo(n32 m, n32 j, n32 p) {
+    kama (VITI == 6) { mahali_pa_maendeleo_hex(m, j, p); rudisha; }
     // pauni hukaa ndani ya seli nyembamba pamoja na pete yake ya kuchagua
     pauni_nusu = SELI_B * 2 / 5;
     kama (p == KIOTANI) {
@@ -137,7 +419,7 @@ w0 mahali_pa_maendeleo(n32 m, n32 j, n32 p) {
         n32 a = mahali_kamili(m, p);
         s = NJIA_SAFU[a];
         w = NJIA_WIMA[a];
-    } sivyo { seli_ya_nyumbani(m, p - 64, &s, &w); }
+    } sivyo { seli_ya_nyumbani(m, p - mwanzo_wa_nyumbani(), &s, &w); }
     pauni_x = ubao_x + gridi_mahali(w) + gridi_ukubwa(w) / 2;
     pauni_y = ubao_y + gridi_mahali(s) + gridi_ukubwa(s) / 2;
 }
@@ -148,12 +430,13 @@ n32 seli_ni_mlalo(n32 m, n32 p) {
     n32 s = 0;
     n32 w = 0;
     kama (p <= MWISHO_WA_NJIA) { n32 a = mahali_kamili(m, p); s = NJIA_SAFU[a]; w = NJIA_WIMA[a]; }
-    sivyo { seli_ya_nyumbani(m, p - 64, &s, &w); }
+    sivyo { seli_ya_nyumbani(m, p - mwanzo_wa_nyumbani(), &s, &w); }
     rudisha gridi_ukubwa(w) > gridi_ukubwa(s);
 }
 
 // pauni ya mwenye zamu iliyo kwenye seli (s, w) ya gridi, au -1
 n32 pauni_kwenye_seli(n32 s, n32 w) {
+    kama (VITI == 6) { rudisha -1; }
     n32 j = 0;
     wakati (j < PAUNI_KWA_MCHEZAJI) {
         n32 p = pauni[zamu * 4 + j];
@@ -169,7 +452,7 @@ n32 pauni_kwenye_seli(n32 s, n32 w) {
         kama (p > MWISHO_WA_NJIA && p < NYUMBANI) {
             n32 hs = 0;
             n32 hw = 0;
-            seli_ya_nyumbani(zamu, p - 64, &hs, &hw);
+            seli_ya_nyumbani(zamu, p - mwanzo_wa_nyumbani(), &hs, &hw);
             kama (hs == s && hw == w) { rudisha j; }
         }
         j = j + 1;
@@ -208,6 +491,7 @@ w0 shanga_za_ukingo(n32 ukingo) {
 }
 
 w0 chora_ubao() {
+    kama (VITI == 6) { chora_ubao_hex(); rudisha; }
     n32 g = pengo_la_seli();
     n32 ukingo = SELI_B / 2;
     mviringo(ubao_x - ukingo, ubao_y - ukingo, ubao_ukubwa + 2 * ukingo, ubao_ukubwa + 2 * ukingo, SELI_B, RANGI_YA_UBAO);

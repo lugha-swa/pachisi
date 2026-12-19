@@ -19,6 +19,7 @@ w0 mtandao_anza_mwenyeji();
 w0 mtandao_anza_kutafuta();
 w0 mtandao_jiunge(n32 chumba);
 w0 mtandao_dai_kiti(n32 kiti);
+w0 mtandao_weka_viti(n32 v);
 w0 mtandao_kila_fremu();
 n32 mtandao_vyumba_idadi();
 n8* mtandao_jina_la_chumba(n32 i);
@@ -72,7 +73,7 @@ n32 R_IKONI = 0;
 n32 R_KITUFE = 0;      // kitufe kikuu: cheupe gizani, cheusi mwangani
 n32 R_KITUFE_M = 0;
 n32 PALETI[8];
-n32 rangi_ya_kiti[4];
+n32 rangi_ya_kiti[6];
 
 // Mandhari ya "Shanga": usiku wa pwani (giza) na mchanga wa ufukweni (angavu),
 // dhahabu ya Kajara kama rangi kuu, na rangi za wachezaji za kanga na shanga.
@@ -144,7 +145,7 @@ w0 andaa_mandhari(n32 giza) {
 }
 
 w0 andaa_rangi_za_viti() {
-    rangi_ya_kiti[0] = 0; rangi_ya_kiti[1] = 1; rangi_ya_kiti[2] = 2; rangi_ya_kiti[3] = 3;
+    rangi_ya_kiti[0] = 0; rangi_ya_kiti[1] = 1; rangi_ya_kiti[2] = 2; rangi_ya_kiti[3] = 3; rangi_ya_kiti[4] = 4; rangi_ya_kiti[5] = 6;
 }
 
 n32 rangi_ya_mchezaji(n32 m) { rudisha PALETI[rangi_ya_kiti[m]]; }
@@ -255,6 +256,8 @@ n8* t(n32 id) {
     kama (id == 97) { kama (e) { rudisha "Pause the game"; } rudisha "Simamisha mchezo"; }
     kama (id == 98) { kama (e) { rudisha "Resume the game"; } rudisha "Endelea na mchezo"; }
     kama (id == 102) { kama (e) { rudisha "Resume game"; } rudisha "Endelea na mchezo"; }
+    kama (id == 103) { kama (e) { rudisha "4 seats"; } rudisha "Viti 4"; }
+    kama (id == 104) { kama (e) { rudisha "6 seats"; } rudisha "Viti 6"; }
     kama (id == 100) { kama (e) { rudisha "Doubles! Bottom faces added too"; } rudisha "Pacha! Nyuso za chini zimeongezwa"; }
     kama (id == 101) { kama (e) { rudisha "Doubles add bottom faces"; } rudisha "Pacha huongeza nyuso za chini"; }
     kama (id == 99) { kama (e) { rudisha "Players rejoin their seats"; } rudisha "Wachezaji hurudi viti vyao"; }
@@ -631,11 +634,11 @@ n32 HATUA_MS = 95;
 n32 KETE_MS = 680;
 n32 KURUDI_MS = 380;
 
-n32 pauni_kabla[16];
+n32 pauni_kabla[24];
 n32 mhamaji = -1;
 n32 hamia_kutoka = 0;
 n32 hamia_hadi = 0;
-n32 zimeliwa[16];
+n32 zimeliwa[24];
 n32 idadi_iliyoliwa = 0;
 n32 mbegu_ya_onyesho = 12345;
 n32 uso_wa_kete[2];
@@ -683,7 +686,7 @@ w0 anza_uhuishaji_wa_hatua(n32 m) {
     mhamaji = -1;
     idadi_iliyoliwa = 0;
     n32 x = 0;
-    wakati (x < 16) {
+    wakati (x < VITI * 4) {
         kama (pauni[x] != pauni_kabla[x]) {
             kama (x / 4 == m && mhamaji < 0) { mhamaji = x; hamia_kutoka = pauni_kabla[x]; hamia_hadi = pauni[x]; }
             sivyo { kama (pauni[x] == KIOTANI) { zimeliwa[idadi_iliyoliwa] = x; idadi_iliyoliwa = idadi_iliyoliwa + 1; } }
@@ -705,7 +708,7 @@ w0 anza_uhuishaji_wa_hatua(n32 m) {
 w0 fanya_hatua(n32 j, n32 i) {
     n32 m = zamu;
     n32 x = 0;
-    wakati (x < 16) { pauni_kabla[x] = pauni[x]; x = x + 1; }
+    wakati (x < 24) { pauni_kabla[x] = pauni[x]; x = x + 1; }
     kama (sogeza(j, i) == 0) { rudisha; }
     anza_uhuishaji_wa_hatua(m);
     kama (mshindi >= 0) { mwisho_wa_mchezo(); }
@@ -977,13 +980,13 @@ w0 chora_pauni_moja(n32 kk, n32 cx, n32 cy, n32 r, n32 inawaka) {
     chora_pauni(cx, cy, r, rangi_ya_mchezaji(kk / 4));
 }
 
-n32 onyesho_x[16];
-n32 onyesho_y[16];
+n32 onyesho_x[24];
+n32 onyesho_y[24];
 
 w0 chora_pauni_zote() {
-    n32 maendeleo[16];
+    n32 maendeleo[24];
     n32 kk = 0;
-    wakati (kk < 16) {
+    wakati (kk < VITI * 4) {
         maendeleo[kk] = pauni[kk];
         kama (uhuishaji == U_HOJA) {
             n32 x = 0;
@@ -992,7 +995,7 @@ w0 chora_pauni_zote() {
         kk = kk + 1;
     }
     kk = 0;
-    wakati (kk < 16) {
+    wakati (kk < VITI * 4) {
         n32 m = kk / 4;
         n32 j = kk % 4;
         n32 p = maendeleo[kk];
@@ -1005,7 +1008,7 @@ w0 chora_pauni_zote() {
                 n32 mbele = 0;
                 n32 jumla = 0;
                 n32 y = 0;
-                wakati (y < 16) {
+                wakati (y < VITI * 4) {
                     n32 my = y / 4;
                     n32 y_inasonga = y == mhamaji && uhuishaji == U_HOJA;
                     kama (kiti_kipo[my] && y % 4 < PAUNI_KWA_MCHEZAJI && y_inasonga == 0 && maendeleo[y] >= 0 && maendeleo[y] < NYUMBANI) {
@@ -1016,10 +1019,14 @@ w0 chora_pauni_zote() {
                     }
                     y = y + 1;
                 }
-                kama (jumla > 1) {
+                kama (jumla > 1 && ni_hex()) {
+                    panga_jozi_hex(m, p, mbele);
+                    cx = pauni_x;
+                    cy = pauni_y;
+                } sivyo { kama (jumla > 1) {
                     kama (seli_ni_mlalo(m, p)) { cx = cx - SELI_A / 4 + mbele * SELI_A / 2; }
                     sivyo { cy = cy - SELI_A / 4 + mbele * SELI_A / 2; }
-                }
+                } }
             }
             kama (uhuishaji == U_KURUDI) {
                 n32 x = 0;
@@ -1149,6 +1156,13 @@ w0 fifisha_viota_vingine() {
     n32 g = pengo_la_seli();
     n32 ukubwa = 8 * SELI_B - 2 * g;
     n32 m = 0;
+    kama (ni_hex()) {
+        wakati (m < 6) {
+            kama (kiti_kipo[m] && m != zamu) { hex_kiota(m); duara_alfa(hx, hy, kiota_nusu() + 1, RANGI_YA_UBAO, 150); }
+            m = m + 1;
+        }
+        rudisha;
+    }
     wakati (m < 4) {
         kama (kiti_kipo[m] && m != zamu) {
             n32 kx = ubao_x + gridi_mahali(kiota_wima(m)) + g;
@@ -1226,6 +1240,7 @@ w0 chora_mchezo() {
     n32 h = urefu_wa_skrini;
     n32 kibao_h = pk(64);
     n32 upeo = w - pk(48);
+    kama (ni_hex()) { upeo = w - pk(8); }
     kama (upeo > h * 50 / 100) { upeo = h * 50 / 100; }
     n32 kete_u = pk(104);
     n32 trei_h = kete_u + pk(136);
@@ -1257,10 +1272,22 @@ w0 chora_mchezo() {
     n32 ku = (bu - pk(16)) / 2;
     n32 juu_y = ubao_y - ukingo - kibao_h - pk(16);
     n32 chini_y = ubao_y + ubao_ukubwa + ukingo + pk(16);
+    kama (ni_hex()) {
+        // viota sita: 0 1 2 juu (kushoto kwenda kulia), 5 4 3 chini
+        n32 k3 = (bu - pk(16)) / 3;
+        n32 hatua3 = k3 + pk(8);
+        kama (kiti_kipo[0]) { kibao_cha_mchezaji(0, bx, juu_y, k3, kibao_h, 0); }
+        kama (kiti_kipo[1]) { kibao_cha_mchezaji(1, bx + hatua3, juu_y, k3, kibao_h, 0); }
+        kama (kiti_kipo[2]) { kibao_cha_mchezaji(2, bx + 2 * hatua3, juu_y, k3, kibao_h, 1); }
+        kama (kiti_kipo[5]) { kibao_cha_mchezaji(5, bx, chini_y, k3, kibao_h, 0); }
+        kama (kiti_kipo[4]) { kibao_cha_mchezaji(4, bx + hatua3, chini_y, k3, kibao_h, 0); }
+        kama (kiti_kipo[3]) { kibao_cha_mchezaji(3, bx + 2 * hatua3, chini_y, k3, kibao_h, 1); }
+    } sivyo {
     kama (kiti_kipo[0]) { kibao_cha_mchezaji(0, bx, juu_y, ku, kibao_h, 0); }
     kama (kiti_kipo[1]) { kibao_cha_mchezaji(1, bx + bu - ku, juu_y, ku, kibao_h, 1); }
     kama (kiti_kipo[3]) { kibao_cha_mchezaji(3, bx, chini_y, ku, kibao_h, 0); }
     kama (kiti_kipo[2]) { kibao_cha_mchezaji(2, bx + bu - ku, chini_y, ku, kibao_h, 1); }
+    }
 
     chora_pauni_zote();
     kama (mshindi < 0) {
@@ -1380,9 +1407,9 @@ w0 chora_mshindi() {
     andika_katikati(t(80), w / 2, y + pk(300), F_KAWAIDA, T_NDOGO, R_HAFIFU);
     n32 safu_y = y + pk(340);
     n32 nafasi = 1;
-    wakati (nafasi <= 4) {
+    wakati (nafasi <= VITI) {
         n32 m = 0;
-        wakati (m < 4) {
+        wakati (m < VITI) {
             kama (kiti_kipo[m] && nafasi_ya_kumaliza[m] == nafasi) {
                 n32 sx = pk(24);
                 n32 su = w - pk(48);
@@ -1424,7 +1451,7 @@ w0 chora_nembo(n32 cx, n32 cy, n32 r) {
 
 // kidhibiti cha sehemu: njia ya kadi, kidole cha rangi angavu zaidi
 
-w0 kidhibiti(n32 id0, n32 x, n32 y, n32 u, n32 idadi, n32 iliyochaguliwa, n8* s0, n8* s1, n8* s2) {
+w0 kidhibiti(n32 id0, n32 x, n32 y, n32 u, n32 idadi, n32 iliyochaguliwa, n8* s0, n8* s1, n8* s2, n8* s3, n8* s4) {
     n32 h = pk(80);
     mviringo(x, y, u, h, h / 2, R_NJIA_YA_KIDOLE);
     n32 kipande = (u - pk(12)) / idadi;
@@ -1439,6 +1466,8 @@ w0 kidhibiti(n32 id0, n32 x, n32 y, n32 u, n32 idadi, n32 iliyochaguliwa, n8* s0
         n8* s = s0;
         kama (i == 1) { s = s1; }
         kama (i == 2) { s = s2; }
+        kama (i == 3) { s = s3; }
+        kama (i == 4) { s = s4; }
         andika_katikati(s, kx + kipande / 2, y + h / 2, F_WASTANI, T_WASTANI, rm);
         sajili_kitufe(id0 + i, kx, y, kipande, h);
         i = i + 1;
@@ -1481,7 +1510,7 @@ w0 chora_karibu() {
     andika_katikati("Pachisi", w / 2, h * 41 / 100 + panda, F_SERIF, T_KUBWA, R_MAANDISHI);
     andika_katikati(t(1), w / 2, h * 41 / 100 + pk(72) + panda, F_KAWAIDA, T_WASTANI, R_HAFIFU);
     andika_katikati(t(2), w / 2, h * 62 / 100, F_KAWAIDA, T_NDOGO, R_HAFIFU);
-    kidhibiti(1, pk(24), h * 62 / 100 + pk(32), w - pk(48), 2, lugha, "Kiswahili", "English", "");
+    kidhibiti(1, pk(24), h * 62 / 100 + pk(32), w - pk(48), 2, lugha, "Kiswahili", "English", "", "", "");
     kitufe(3, pk(24), h - pk(200), w - pk(48), pk(88), t(3), 1);
     andika_katikati("Kajara Studio", w / 2, h - pk(56), F_KAWAIDA, T_NDOGO, R_DOKEZO);
 }
@@ -1611,14 +1640,15 @@ w0 chora_mpangilio() {
     n32 u = w - pk(48);
     n32 y = upau_chini + pk(32);
     andika_kushoto(t(14), x + pk(24), y, F_KAWAIDA, pk(28), R_HAFIFU);
-    kidhibiti(22, x, y + pk(32), u, 3, idadi_ya_wachezaji - 2, "2", "3", "4");
+    kidhibiti(22, x, y + pk(32), u, 5, idadi_ya_wachezaji - 2, "2", "3", "4", "5", "6");
     y = y + pk(160);
     andika_kushoto(t(18), x + pk(24), y, F_KAWAIDA, pk(28), R_HAFIFU);
     y = y + pk(32);
     n32 m = 0;
-    wakati (m < 4) {
+    n32 rh = pk(117);
+    kama (idadi_ya_wachezaji > 4) { rh = pk(96); }
+    wakati (m < VITI) {
         kama (kiti_kipo[m]) {
-            n32 rh = pk(117);
             kadi(x, y, u, rh);
             duara(x + pk(62), y + rh / 2, pk(38), R_DUARA);
             chora_pauni(x + pk(62), y + rh / 2, pk(24), rangi_ya_mchezaji(m));
@@ -1880,9 +1910,14 @@ w0 chora_wifi() {
         andika_katikati(t(52), w / 2, y + pk(104), F_KAWAIDA, T_NDOGO, R_HAFIFU);
         kama (mtandao_ni_mwenyeji()) { andika_katikati(mtandao_anwani_yangu(), w / 2, y + pk(144), F_KAWAIDA, T_NDOGO, R_DOKEZO); y = y + pk(40); }
         y = y + pk(152);
+        kama (mtandao_ni_mwenyeji()) {
+            kidhibiti(162, x, y - pk(24), u, 2, VITI == 6, t(103), t(104), "", "", "");
+            y = y + pk(80);
+        }
         n32 m = 0;
-        wakati (m < 4) {
+        wakati (m < VITI) {
             n32 rh = pk(104);
+            kama (VITI > 4) { rh = pk(84); }
             n32 msingi = R_KADI;
             kama (kitufe_kilichobonyezwa == 150 + m) { msingi = R_KADI_JUU; }
             mviringo(x, y, u, rh, pk(32), msingi);
@@ -1986,14 +2021,18 @@ w0 chora_skrini() {
 }
 
 // ---------------------------------------------------------------- vitendo
+w0 badili_rangi(n32 m);
 w0 andaa_viti_kwa_idadi() {
-    n32 m = 0;
-    wakati (m < 4) { kiti_kipo[m] = 0; m = m + 1; }
-    kiti_kipo[0] = 1;
-    kiti_kipo[2] = 1;
-    kama (idadi_ya_wachezaji >= 3) { kiti_kipo[1] = 1; }
-    kama (idadi_ya_wachezaji >= 4) { kiti_kipo[3] = 1; }
+    weka_viti_kwa_idadi(idadi_ya_wachezaji);
     kama (kiti_kipo[kiti_cha_mtumiaji] == 0) { kiti_cha_mtumiaji = 0; }
+    // rangi mbili za viti vipya zisigongane na zilizochaguliwa tayari
+    n32 m = 0;
+    wakati (m < VITI) {
+        n32 x = 0;
+        wakati (x < m) { kama (rangi_ya_kiti[x] == rangi_ya_kiti[m]) { badili_rangi(m); } x = x + 1; }
+        m = m + 1;
+    }
+    akiba_halali = 0;
 }
 
 w0 badili_rangi(n32 m) {
@@ -2003,7 +2042,7 @@ w0 badili_rangi(n32 m) {
         r = (r + 1) % 8;
         n32 inatumika = 0;
         n32 x = 0;
-        wakati (x < 4) { kama (x != m && rangi_ya_kiti[x] == r) { inatumika = 1; } x = x + 1; }
+        wakati (x < VITI) { kama (x != m && rangi_ya_kiti[x] == r) { inatumika = 1; } x = x + 1; }
         kama (inatumika == 0) { rangi_ya_kiti[m] = r; akiba_halali = 0; rudisha; }
         jaribu = jaribu + 1;
     }
@@ -2012,7 +2051,7 @@ w0 badili_rangi(n32 m) {
 w0 anza_mchezo_wa_simu() {
     andaa_viti_kwa_idadi();
     n32 m = 0;
-    wakati (m < 4) {
+    wakati (m < 6) {
         ni_kompyuta[m] = 0;
         kama (aina_ya_mchezo == HALI_YA_MCHEZO_KOMPYUTA && m != kiti_cha_mtumiaji) { ni_kompyuta[m] = 1; }
         m = m + 1;
@@ -2190,9 +2229,9 @@ w0 gusa(n32 x, n32 y) {
         rudisha;
     }
     kama (skrini == S_MPANGILIO) {
-        kama (id >= 22 && id <= 24) { idadi_ya_wachezaji = id - 20; andaa_viti_kwa_idadi(); }
-        kama (id >= 30 && id < 34) { badili_rangi(id - 30); }
-        kama (id >= 40 && id < 44) { kiti_cha_mtumiaji = id - 40; }
+        kama (id >= 22 && id <= 26) { idadi_ya_wachezaji = id - 20; andaa_viti_kwa_idadi(); }
+        kama (id >= 30 && id < 36) { badili_rangi(id - 30); }
+        kama (id >= 40 && id < 46) { kiti_cha_mtumiaji = id - 40; }
         kama (id == 50) { skrini_ya_nyuma_ya_sheria = S_MPANGILIO; nenda(S_SHERIA); }
         kama (id == 51) { anza_mchezo_wa_simu(); }
         rudisha;
@@ -2214,11 +2253,12 @@ w0 gusa(n32 x, n32 y) {
         kama (id == 140) { mtandao_anza_mwenyeji(); }
         kama (id == 141) { mtandao_endelea_chumba(); }
         kama (id == 161) { mtandao_funga(); mtandao_anza_kutafuta(); }
-        kama (id >= 150 && id < 154) { mtandao_dai_kiti(id - 150); }
+        kama (id >= 150 && id < 156) { mtandao_dai_kiti(id - 150); }
+        kama (id == 162 || id == 163) { mtandao_weka_viti(4 + (id - 162) * 2); }
         kama (id >= 170 && id < 175) { mtandao_jiunge(id - 170); }
         kama (id == 160) {
             n32 m = 0;
-            wakati (m < 4) { kiti_kipo[m] = 1; ni_kompyuta[m] = mmiliki_wa_kiti(m) < 0; m = m + 1; }
+            wakati (m < 6) { kiti_kipo[m] = m < VITI; ni_kompyuta[m] = mmiliki_wa_kiti(m) < 0; m = m + 1; }
             anza_mchezo_mpya();
             kete[0] = 0; kete[1] = 0;
             uhuishaji = U_HAKUNA; akiba_halali = 0; toast_ujumbe = -1;

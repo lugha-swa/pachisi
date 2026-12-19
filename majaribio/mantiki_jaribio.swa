@@ -30,20 +30,20 @@ w0 kosa(n8* ujumbe_wa_kosa, n32 mchezo) {
 
 w0 kagua(n32 mchezo) {
     n32 k = 0;
-    wakati (k < 16) {
+    wakati (k < VITI * 4) {
         n32 m = k / 4;
         kama (kiti_kipo[m]) {
             n32 p = pauni[k];
-            kama (p < -1 || p > 71) { kosa("pauni nje ya mipaka", mchezo); }
-            kama (p >= 0 && p <= 63) {
+            kama (p < -1 || p > NYUMBANI) { kosa("pauni nje ya mipaka", mchezo); }
+            kama (p >= 0 && p <= MWISHO_WA_NJIA) {
                 n32 a = mahali_kamili(m, p);
                 n32 idadi = wenye_seli(a);
                 kama (idadi > 2) { kosa("seli ina pauni zaidi ya 2", mchezo); }
                 n32 rangi_tofauti = 0;
                 n32 x = 0;
-                wakati (x < 16) {
+                wakati (x < VITI * 4) {
                     n32 mx = x / 4;
-                    kama (kiti_kipo[mx] && pauni[x] >= 0 && pauni[x] <= 63 && mahali_kamili(mx, pauni[x]) == a && mx != m) { rangi_tofauti = 1; }
+                    kama (kiti_kipo[mx] && pauni[x] >= 0 && pauni[x] <= MWISHO_WA_NJIA && mahali_kamili(mx, pauni[x]) == a && mx != m) { rangi_tofauti = 1; }
                     x = x + 1;
                 }
                 kama (rangi_tofauti) { kosa("rangi mbili kwenye seli moja", mchezo); }
@@ -118,6 +118,7 @@ w0 hali_maalum() {
     tarajia(pauni[0] == NYUMBANI && hatua[idadi_ya_hatua - 1] == 10, "zawadi ya hatua 10");
     // pacha tatu: pauni iliyoendelea zaidi hurudi kiotani
     andaa_mchezo(4, 0);
+    zamu = 0;                                            // anayeanza ni wa bahati; jaribio linahitaji 0
     pauni[0] = 30; pauni[1] = 50; pauni[2] = NYUMBANI;
     kete_zilizopangwa[0] = 2; kete_zilizopangwa[1] = 2;
     kete_zilizopangwa[2] = 3; kete_zilizopangwa[3] = 3;
@@ -162,7 +163,7 @@ w0 michezo_ya_sheria(n32 kuingia, n32 vizuizi, n32 salama, n32 zawadi, n32 pauni
     n32 g = 0;
     n32 zimekwisha = 0;
     wakati (g < 30) {
-        andaa_mchezo(2 + g % 3, 1);
+        andaa_mchezo(2 + g % 5, 1);
         ni_kompyuta[0] = 1;
         n32 h = 0;
         wakati (hali_ya_zamu != HALI_MSHINDI && h < 200000) { kompyuta_hatua_moja(); kagua(1000 + g); h = h + 1; }
@@ -176,14 +177,17 @@ w0 michezo_ya_sheria(n32 kuingia, n32 vizuizi, n32 salama, n32 zawadi, n32 pauni
 
 n32 anza() {
     hali_maalum();
-    n32 ushindi[4];
-    ushindi[0] = 0; ushindi[1] = 0; ushindi[2] = 0; ushindi[3] = 0;
+    n32 ushindi[6];
+    n32 u = 0;
+    wakati (u < 6) { ushindi[u] = 0; u = u + 1; }
+    n32 viti6 = 0;
     n32 jumla_ya_zamu = 0;
     n32 michezo = 120;
     n32 g = 0;
     wakati (g < michezo) {
-        andaa_mchezo(2 + g % 3, 1);
+        andaa_mchezo(2 + g % 5, 1);
         ni_kompyuta[0] = 1;
+        kama (VITI == 6) { viti6 = viti6 + 1; kama (NJIA_UREFU != 102 || NYUMBANI != 105 || mahali_kamili(5, 0) != 98) { kosa("njia ya viti 6", g); } }
         n32 hatua_za_mchezo = 0;
         wakati (hali_ya_zamu != HALI_MSHINDI && hatua_za_mchezo < 200000) {
             kompyuta_hatua_moja();
@@ -198,6 +202,6 @@ n32 anza() {
     michezo_ya_sheria(5, 0, 0, 0, 4);
     michezo_ya_sheria(5, 1, 1, 1, 2);
     michezo_ya_sheria(6, 0, 1, 1, 3);
-    andika("michezo %d, zamu %d, ushindi: %d %d %d %d, makosa %d\n", michezo, jumla_ya_zamu, ushindi[0], ushindi[1], ushindi[2], ushindi[3], makosa);
+    andika("michezo %d (viti 6: %d), zamu %d, ushindi: %d %d %d %d %d %d, makosa %d\n", michezo, viti6, jumla_ya_zamu, ushindi[0], ushindi[1], ushindi[2], ushindi[3], ushindi[4], ushindi[5], makosa);
     rudisha makosa;
 }
